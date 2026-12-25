@@ -2,6 +2,8 @@
 
 A data-backed comparison of the ten best-performing AI models globally in 2026, with coding, multimodal, cost, and use-case analysis.
 
+**Live dashboard:** https://rabeh007.github.io/mac-stalker/
+
 **Snapshot:** 25 December 2026 · **Ranking:** Artificial Analysis Intelligence Index v5.1.1 · **Data:** independent benchmarks + primary lab announcements
 
 ---
