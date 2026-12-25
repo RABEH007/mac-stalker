@@ -1,7 +1,7 @@
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+venv/
 .DS_Store
 Thumbs.db
-*.log
-node_modules/
-__pycache__/
-*.pyc
-.venv/

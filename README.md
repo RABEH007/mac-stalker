@@ -1,89 +1,138 @@
-# AI Models 2026 — Top 10 Frontier Model Report
+# Mac Stalker
 
-A data-backed comparison of the ten best-performing AI models globally in 2026, with coding, multimodal, cost, and use-case analysis.
+**فاحص شبكة محلية وعناوين MAC، بواجهة ويب عربية تعمل على Termux دون إنترنت.**
 
-**Live dashboard:** https://rabeh007.github.io/mac-stalker/
+اكتشف الأجهزة المتصلة بشبكتك، واقرأ عناوين MAC، واعرف الشركة المصنعة لكل جهاز. الفحص كله يجري داخل جهازك، ولا تُرسل أي بيانات إلى الخارج.
 
-**Snapshot:** 25 December 2026 · **Ranking:** Artificial Analysis Intelligence Index v5.1.1 · **Data:** independent benchmarks + primary lab announcements
+![لقطة من واجهة Mac Stalker](docs/screenshot.png)
 
----
-
-## TL;DR
-
-| # | Model | Lab | AA Index | Best for |
-|---:|---|---|---:|---|
-| 1 | **Claude Opus 5.6** | Anthropic | **65.2** | Hard agentic coding, repo refactors, visual/3D/CAD, computer use |
-| 2 | **Claude Fable 5.2** | Anthropic | **61.9** | Open-ended R&D, multi-day agent programs, science, security |
-| 3 | **GPT-6.3 Astra** | OpenAI | **61.5** | Native audio/video, persistent >24h engineering, visual design |
-| 4 | **Gemini 4 Neon** | Google | **59.4** | Production coding, cyber defense, frontier value |
-| 5 | **Claude Sonnet 5.6** | Anthropic | **59.3** | High-volume coding, design QA, document audits |
-| 6 | **Gemini 4 Carbon** | Google | **55.3** | Long-horizon cyber/engineering, deep research, 3D/blueprint |
-| 7 | **Gemini Helium** | Google | **55.3** | High-volume/parallel subagents, fast coding iteration |
-| 8 | **GPT-6.2 Sol** | OpenAI | **53.8** | Everyday OpenAI coding/agents, low cost per task |
-| 9 | **Gemini 4 Hydrogen** | Google | **50.9** | High-throughput coding, Search/Gemini app, subagent worker |
-| 10 | **GPT-6.1 Terra** | OpenAI | **47.1** | Desktop automation, invoices/forms, OCR, video editing |
-
-**Key findings**
-
-- **Claude Opus 5.6 is the new overall and coding leader** — 65.2 overall, 73.7% Terminal-Bench 4.1, 50.9% FrontierCode 2.0, at $11.54 per AA task.
-- **Fable 5.2 is a specialist, not a default** — highest HLE-Diamond (80.2%) and OSWorld (89.3%), but 2.8× Opus's cost per task.
-- **GPT-6.3 Astra is the multimodal/autonomy standout** — native audio+video, 88.5% MMMU-Pro, 1360 AA-3D Elo, persistent mode >24h, but only 47 t/s.
-- **Google owns cost-performance** — Neon (59.4 at $7.54/task), Helium (55.3 at $3.80/task, 230 t/s), Carbon and Hydrogen cover long-horizon and high-volume tiers.
-- **Harness matters as much as model** — the top AA Coding Agent Index runs are fused systems (60.2, 60.1), just ahead of Claude Code + Opus 5.6 (59.8).
-- **Open weights are close on coding, not on the frontier** — Kimi K3.1 Pro scores 43.2 overall but 69.2% on Terminal-Bench 4.1, 4.5 points behind Opus 5.6.
+صفحة المشروع: <https://rabeh007.github.io/mac-stalker/>
 
 ---
 
-## What's inside
+## المزايا
 
-| File | What it is |
-|---|---|
-| [`index.html`](index.html) | Interactive dashboard: ranking bars, cost-vs-intelligence scatter, capability heatmap, sortable model table, decision guide |
-| [`report.md`](report.md) | Full written report: methodology, comparative analysis, 10 model profiles, decision guide, open-weight and global sections, limitations |
-| [`data/models_2026.json`](data/models_2026.json) | Structured snapshot: top 10 + open-weight leaders + metadata |
-| [`data/models_2026.csv`](data/models_2026.csv) | Flat CSV of the top 10 for spreadsheets/analysis |
-| [`data/open_weight_leaders_2026.csv`](data/open_weight_leaders_2026.csv) | Flat CSV of the five open-weight leaders |
-| [`sources.md`](sources.md) | Every source with URL and what it supports |
-| [`report.pdf`](report.pdf) | Print-ready 10-page PDF of the report |
+- **فحص الشبكة المحلية**: يرسل `ping` إلى كل عنوان في النطاق، ثم يقرأ جدول الجيران (ARP) للحصول على عناوين MAC وحالة كل جهاز.
+- **قاعدة OUI مدمجة**: أكثر من 40,000 شركة مصنعة من سجل IEEE، دون أي طلب إنترنت أثناء الاستخدام.
+- **تمييز العناوين العشوائية**: عناوين MAC المحلية/العشوائية (الشائعة في الهواتف) تُعلَّم بوضوح بدلًا من إظهارها كشركات خاطئة.
+- **واجهة ويب محلية**: تعمل على `127.0.0.1` فقط، ومهيأة للهاتف: بطاقات بدل الجدول على الشاشات الصغيرة.
+- **تصدير CSV**: حفظ النتائج لاستخدامها في Excel أو أي أداة أخرى.
+- **بدون مكتبات Python خارجية**: يعتمد على المكتبة القياسية فقط، وعلى `iproute2` و`ping` المتوفرين في Termux.
+- **شفافية**: يمكنك قراءة كل سطر؛ لا تتبّع، ولا تحليلات، ولا اتصالات خارجية.
 
----
-
-## How the ranking works
-
-The primary score is the **Artificial Analysis Intelligence Index v5.1.1**, an independent composite of nine evaluations covering agentic coding, knowledge work, scientific research, reasoning, and professional deliverables. Each model is taken at its best reasoning setting; batch, custom-tool, persistent, and fused variants are excluded. Ties within 0.1 points are treated as statistical ties.
-
-Coding uses two independent AA metrics: **Terminal-Bench 4.1** (agentic command-line work) and **FrontierCode-AA 2.0** (whether a code change would be merged by maintainers). Multimodal evidence combines **MMMU-Pro** with vendor-reported **OSWorld 2.1**, **Chartography**, **LVBench**, **MKA**, **Video-MME-v2**, **BenchCAD 2.1**, and **AA-3D** — labeled where vendor-reported. Cost is AA's **cost per task**, which captures token efficiency and caching, not just list price.
-
-See [`report.md`](report.md) for the full methodology, caveats, and per-model profiles.
-
----
-
-## Open it locally
+## التثبيت على Termux
 
 ```bash
-# clone, then open the dashboard
-open index.html          # macOS
-xdg-open index.html      # Linux
-# or serve it
-python3 -m http.server 8000
+pkg update
+pkg install python iproute2 -y
+git clone https://github.com/RABEH007/mac-stalker.git
+cd mac-stalker
 ```
 
-For GitHub Pages, enable Pages from the repository root — `index.html` is self-contained and needs no build step.
+أو استخدم سكربت التثبيت:
+
+```bash
+bash install.sh
+```
+
+> **اختياري:** لقراءة معلومات Wi‑Fi من Termux:API (عندما لا يتوفر أمر `ip`):
+> ```bash
+> pkg install termux-api
+> ```
+> مع تثبيت تطبيق **Termux:API** من F-Droid أو Google Play.
+
+## التشغيل
+
+```bash
+python mac_stalker.py
+```
+
+سيُفتح المتصفح تلقائيًا على `http://127.0.0.1:8765/`، ثم اضغط **ابدأ الفحص**. إن لم يُفتح المتصفح، افتح الرابط يدويًا.
+
+### الخيارات
+
+| الخيار | الافتراضي | الوصف |
+|---|---|---|
+| `--host` | `127.0.0.1` | العنوان الذي يستمع عليه الخادم. اجعله `0.0.0.0` فقط إذا أردت فتح الواجهة لأجهزة أخرى على شبكتك. |
+| `--port` | `8765` | منفذ الواجهة. |
+| `--no-open` | — | لا تفتح المتصفح تلقائيًا. |
+| `--version` | — | عرض الإصدار. |
+
+مثال:
+
+```bash
+python mac_stalker.py --port 8899 --no-open
+```
+
+## كيف تعمل الأداة؟
+
+1. **تحديد الشبكة**: يقرأ `ip addr` و`ip route` لمعرفة الواجهة النشطة والعنوان والبوابة، أو يستخدم `termux-wifi-connectioninfo` كبديل.
+2. **مسح ping**: يرسل `ping -c 1` إلى كل عنوان في النطاق (حتى 1024 عنوانًا في المرة) باستخدام 64 عاملًا متوازيًا.
+3. **جدول الجيران**: يقرأ `ip neigh show`، وإن لم يتوفر يقرأ `/proc/net/arp`. هذا هو مصدر عناوين MAC.
+4. **قاعدة OUI**: يطابق أول 24 بت من عنوان MAC مع قاعدة IEEE المدمجة لاستخراج اسم الشركة.
+5. **النتيجة**: تُعرض الأجهزة التي استجابت للفحص، والأجهزة الموجودة في جدول ARP، وهذا الجهاز نفسه.
+
+## ملاحظات أندرويد المهمة
+
+- **جدول ARP قد يكون مخفيًا**: أندرويد يمنع التطبيقات أحيانًا من قراءة جدول الجيران. في هذه الحالة ستعرض الأداة الأجهزة التي استجابت لـ ping فقط، دون عناوين MAC، مع تنبيه واضح.
+- **عزل العملاء (AP Isolation)**: بعض شبكات Wi‑Fi العامة تعزل الأجهزة عن بعضها، فلا تظهر الأجهزة الأخرى حتى لو كان الاتصال سليمًا. يمكن تعطيله من إعدادات الراوتر إن كانت الشبكة شبكتك.
+- **العناوين العشوائية**: الهواتف الحديثة تستخدم عناوين MAC عشوائية لكل شبكة؛ ستظهر هذه الأجهزة بوسم «خاص (MAC عشوائي)».
+- **بدون صلاحيات root**: الأداة لا تحتاج root، لكن بعض الشبكات قد تتطلب صلاحيات أعلى لقراءة جدول ARP. لا تستخدم root إلا إذا كنت تفهم المخاطر.
+
+## تحديث قاعدة OUI
+
+قاعدة الشركات مأخوذة من سجل IEEE الرسمي. لتحديثها:
+
+```bash
+python tools/update_oui.py
+```
+
+سيُنزّل ملف IEEE ويُعيد بناء `data/oui.csv` (إدخالات MA-L فقط، بصيغة مختصرة).
+
+## الاختبارات
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+تغطي الاختبارات تطبيع عناوين MAC، وقراءة قاعدة OUI، وتحليل مخرجات `ip neigh` و`/proc/net/arp`، وحساب عناوين الشبكة.
+
+## الاستخدام المسؤول
+
+استخدم الأداة فقط على شبكة تملكها أو لديك إذن صريح بفحصها. فحص شبكات الآخرين قد يخالف القانون أو شروط الخدمة. الأداة لا تجمع أي بيانات ولا ترسلها إلى أي خادم.
+
+## بنية المشروع
+
+```
+mac-stalker/
+├── mac_stalker.py        # نقطة التشغيل
+├── stalker/
+│   ├── scanner.py        # تحديد الشبكة، ping، جدول الجيران
+│   ├── oui.py            # تحميل قاعدة OUI والبحث فيها
+│   └── server.py         # خادم الويب المحلي وواجهة JSON
+├── web/index.html        # واجهة المستخدم (عربية، RTL)
+├── data/oui.csv          # قاعدة IEEE OUI المدمجة
+├── tools/update_oui.py   # تحديث قاعدة OUI
+├── tests/test_core.py    # اختبارات الوحدة
+├── docs/screenshot.png
+├── install.sh
+└── LICENSE
+```
+
+## الترخيص
+
+[MIT](LICENSE) © 2026 RABEH007
 
 ---
 
-## Data notes
+## English summary
 
-- **Snapshot date:** 25 December 2026. Rankings and prices change quickly; re-check before procurement.
-- **Currency:** USD per million tokens unless stated otherwise.
-- **Inputs:** T = text, I = image, A = audio, V = video.
-- **Carbon pricing:** $4/$20 regular; $2/$10 introductory at launch.
-- **Fable 5.2 / Opus 5.6 fast modes:** $16/$80 and $8/$40 respectively.
-- **DeepSeek V4.1 Flash:** $0.30/$1.20 is the peak rate; off-peak is half.
-- **GPT-6.2 Astra** was a top-three model at launch but is no longer scored on AA's main board after GPT-6.3 Astra replaced it 24 days later. It is therefore not in the top 10.
+**Mac Stalker** is a local network and MAC address scanner for Termux with an Arabic, mobile-friendly web UI. It combines a concurrent ping sweep with the kernel neighbor table and a bundled IEEE OUI database to list devices, MAC addresses, and vendors. It uses only the Python standard library, sends no data anywhere, and needs no root by default.
 
----
+```bash
+pkg install python iproute2 -y
+python mac_stalker.py
+# open http://127.0.0.1:8765/
+```
 
-## License
-
-Text and charts: **CC BY 4.0**. Source data remains subject to the terms of the cited providers.
+On Android the ARP table may be hidden from unprivileged apps; in that case the scan still lists hosts that answered the ping sweep and shows a clear warning.

@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08121a">
+<title>Mac Stalker — فاحص الشبكة وعناوين MAC</title>
+<style>
+:root{
+  --bg:#08121a; --bg-2:#0b1925; --panel:#0f1f2c; --panel-2:#122838;
+  --line:#1e3648; --line-2:#2b4c63;
+  --text:#e9f2f7; --muted:#8aa4b8; --dim:#5f788c;
+  --teal:#2ec4b6; --teal-2:#1c8f85; --amber:#f2c14e; --coral:#ff7a66;
+  --blue:#5aa9ff; --green:#3ddc97;
+  --radius:16px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:var(--sans); font-size:15px; line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(900px 480px at 85% -8%, rgba(46,196,182,.13), transparent 65%),
+    radial-gradient(700px 420px at 5% 8%, rgba(90,169,255,.08), transparent 60%);
+  background-attachment:fixed;
+}
+::selection{background:rgba(46,196,182,.35)}
+.wrap{width:min(1080px,100% - 32px);margin-inline:auto}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)}
+
+/* ---------- hero ---------- */
+.hero{padding:54px 0 34px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:28px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;font-size:12.5px;color:var(--teal);letter-spacing:.02em}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(46,196,182,.15)}
+h1{margin:0 0 14px;font-size:clamp(44px,8vw,82px);line-height:1.02;font-weight:800;letter-spacing:-.025em;direction:ltr;text-align:right}
+h1 span{color:var(--teal)}
+.lede{margin:0;max-width:60ch;color:var(--muted);font-size:16px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.hero-tags span{font-size:11.5px;color:#bfe9e4;background:rgba(46,196,182,.09);border:1px solid rgba(46,196,182,.25);padding:4px 10px;border-radius:999px}
+.radar-wrap{display:flex;justify-content:center}
+.radar{position:relative;width:230px;height:230px;border-radius:50%;overflow:hidden;
+  border:1px solid rgba(46,196,182,.35);
+  background:radial-gradient(circle at center, rgba(46,196,182,.15), rgba(46,196,182,.02) 62%, transparent 70%);
+  box-shadow:0 0 70px rgba(46,196,182,.12) inset}
+.radar span{position:absolute;border-radius:50%;border:1px solid rgba(46,196,182,.22)}
+.radar span:nth-child(1){inset:17%}
+.radar span:nth-child(2){inset:34%}
+.radar span:nth-child(3){inset:51%}
+.radar span:nth-child(4){inset:0;border-color:rgba(46,196,182,.14)}
+.radar i{position:absolute;inset:-25%;border-radius:50%;
+  background:conic-gradient(from 0deg, transparent 0deg, rgba(46,196,182,.0) 20deg, rgba(46,196,182,.4) 62deg, transparent 92deg);
+  animation:sweep 4.6s linear infinite}
+.radar::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--teal);box-shadow:0 0 16px var(--teal)}
+@keyframes sweep{to{transform:rotate(360deg)}}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 20px}
+.stat{background:linear-gradient(160deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.stat-label{font-size:11.5px;color:var(--muted);letter-spacing:.01em}
+.stat-value{margin-top:4px;font-family:var(--mono);font-size:17px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right}
+.stat-sub{margin-top:2px;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- panels ---------- */
+.panel{background:rgba(15,31,44,.88);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.panel-head h2{margin:0 0 4px;font-size:19px;font-weight:700}
+.panel-head p{margin:0;color:var(--muted);font-size:13px}
+.scan-form{display:grid;grid-template-columns:1fr 150px auto;gap:12px;align-items:end;margin-top:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>span{font-size:12px;color:var(--muted)}
+input,select{width:100%;background:#0a1722;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:14px;font-family:var(--sans);outline:none;transition:border-color .15s, box-shadow .15s}
+input#cidr{font-family:var(--mono);direction:ltr;text-align:left}
+input:focus,select:focus{border-color:var(--teal-2);box-shadow:0 0 0 3px rgba(46,196,182,.14)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(0% + 14px) 55%,calc(0% + 19px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:700;font-family:var(--sans);cursor:pointer;text-decoration:none;transition:transform .12s, opacity .15s, background .15s;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:linear-gradient(135deg,var(--teal),#1a9c91);color:#03110f;box-shadow:0 8px 24px rgba(46,196,182,.22)}
+.btn-primary:hover{filter:brightness(1.06)}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.btn-ghost{background:rgba(46,196,182,.08);border:1px solid rgba(46,196,182,.3);color:#bfe9e4;padding:9px 14px;font-weight:600}
+.btn-ghost:hover{background:rgba(46,196,182,.15)}
+.btn-ghost[aria-disabled="true"]{opacity:.45;pointer-events:none}
+
+.progress{margin-top:18px}
+.progress-top{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--muted);margin-bottom:7px}
+.progress-track{height:8px;background:#0a1722;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.progress-bar{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--amber));transition:width .25s ease}
+.alert{margin-top:14px;padding:11px 14px;border-radius:10px;font-size:13px;line-height:1.65;background:rgba(255,122,102,.11);border:1px solid rgba(255,122,102,.35);color:#ffd3ca}
+.alert.warn{background:rgba(242,193,78,.09);border-color:rgba(242,193,78,.32);color:#f7e3b2}
+
+/* ---------- sections ---------- */
+section.block{margin-top:26px}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.section-head h2{margin:0;font-size:20px;font-weight:700}
+.section-head p{margin:0;color:var(--muted);font-size:12.5px}
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{background:linear-gradient(160deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px}
+.tile-label{font-size:12px;color:var(--muted)}
+.tile-value{margin-top:2px;font-family:var(--mono);font-size:30px;font-weight:700;line-height:1.2;color:var(--teal)}
+.vendor-panel{grid-column:1/-1;padding:18px 20px}
+.vendor-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.vendor-head h3{margin:0;font-size:14px;font-weight:600}
+.vendor-head span{font-size:11.5px;color:var(--dim)}
+.vendor-bars{display:flex;flex-direction:column;gap:9px}
+.vendor-row{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;font-size:12.5px}
+.vendor-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfe0ea;direction:ltr;text-align:left}
+.vendor-track{height:7px;border-radius:999px;background:#0a1722;border:1px solid var(--line);overflow:hidden}
+.vendor-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal-2),var(--teal));width:0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.vendor-count{font-family:var(--mono);color:var(--muted);text-align:left}
+
+/* ---------- results ---------- */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar input{width:230px;padding:9px 12px;font-size:13px}
+.table-panel{padding:0;overflow:hidden}
+.table-scroll{max-height:540px;overflow:auto}
+table.devices{width:100%;min-width:640px;border-collapse:collapse;font-size:13.5px}
+table.devices th{position:sticky;top:0;z-index:1;background:#10222f;color:var(--muted);font-size:11.5px;font-weight:600;text-align:right;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.devices td{padding:12px 14px;border-bottom:1px solid rgba(30,54,72,.6);vertical-align:middle}
+table.devices tbody tr{transition:background .12s}
+table.devices tbody tr:hover{background:rgba(46,196,182,.05)}
+table.devices tbody tr:last-child td{border-bottom:0}
+td.num{color:var(--dim);font-family:var(--mono);font-size:12px;width:42px}
+.ip{font-size:13.5px;color:#dcecf5}
+.mac-cell{white-space:nowrap}
+.mac-cell .mono{font-size:12.5px;color:#bfe9e4;letter-spacing:.02em}
+.copy-btn{margin-inline-start:8px;background:transparent;border:1px solid var(--line-2);color:var(--muted);border-radius:7px;padding:3px 8px;font-size:11px;font-family:var(--sans);cursor:pointer;transition:all .15s}
+.copy-btn:hover{border-color:var(--teal-2);color:var(--teal)}
+.copy-btn.done{border-color:rgba(61,220,151,.5);color:var(--green)}
+.vendor-text{direction:ltr;unicode-bidi:isolate}
+.tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid}
+.tag-random{color:var(--amber);border-color:rgba(242,193,78,.35);background:rgba(242,193,78,.08)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--green);border-color:rgba(61,220,151,.3);background:rgba(61,220,151,.07)}
+.pill.alive{color:var(--teal);border-color:rgba(46,196,182,.3);background:rgba(46,196,182,.07)}
+.pill.self{color:var(--blue);border-color:rgba(90,169,255,.3);background:rgba(90,169,255,.07)}
+.pill.stale{color:var(--amber);border-color:rgba(242,193,78,.3);background:rgba(242,193,78,.07)}
+.pill.warn{color:var(--coral);border-color:rgba(255,122,102,.3);background:rgba(255,122,102,.07)}
+.pill.dim{color:var(--dim);border-color:var(--line)}
+.empty{padding:36px 20px;text-align:center;color:var(--muted);font-size:13.5px}
+
+/* ---------- help ---------- */
+.help{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:26px}
+.help-card{background:rgba(15,31,44,.6);border:1px solid var(--line);border-radius:14px;padding:18px}
+.help-card .num{font-family:var(--mono);font-size:11px;color:var(--teal);letter-spacing:.12em}
+.help-card h3{margin:6px 0 6px;font-size:14.5px;font-weight:600}
+.help-card p{margin:0;color:var(--muted);font-size:12.8px;line-height:1.7}
+.note{margin-top:18px;padding:14px 16px;border-radius:12px;border:1px dashed rgba(242,193,78,.35);background:rgba(242,193,78,.05);color:#e9d9ae;font-size:12.8px}
+footer{margin:34px 0 0;padding:22px 0 34px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+footer a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line-2)}
+footer a:hover{color:var(--teal)}
+
+@media (max-width:860px){
+  .hero{padding-top:36px}
+  .hero-grid{grid-template-columns:1fr;gap:18px}
+  .radar{width:170px;height:170px}
+  .radar-wrap{order:-1;justify-content:center}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .help{grid-template-columns:1fr}
+  .scan-form{grid-template-columns:1fr 120px}
+  .scan-form .btn{grid-column:1/-1}
+}
+@media (max-width:560px){
+  .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tile{padding:12px}
+  .tile-value{font-size:22px}
+  .tile-label{font-size:11px}
+  .stat{padding:12px 14px}
+  .stat-value{font-size:14.5px}
+  .vendor-panel{grid-column:1/-1}
+  .vendor-row{grid-template-columns:100px 1fr 30px;font-size:12px}
+  .toolbar{width:100%}
+  .toolbar input{flex:1;width:auto;min-width:0}
+  .section-head{align-items:flex-start}
+  .panel{padding:18px}
+}
+@media (max-width:640px){
+  .table-scroll{max-height:none}
+  table.devices{min-width:0}
+  table.devices thead{display:none}
+  table.devices tbody tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}
+  table.devices tbody tr:last-child{border-bottom:0}
+  table.devices td{display:flex;align-items:center;justify-content:space-between;gap:14px;border:0;padding:5px 0;text-align:left}
+  table.devices td::before{content:attr(data-label);color:var(--dim);font-size:11.5px;flex:0 0 auto}
+  table.devices td.num{display:none}
+  table.devices td.mac-cell{justify-content:flex-start}
+  table.devices td.mac-cell .copy-btn{margin-inline-start:auto}
+  table.devices td>span{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow"><span class="dot"></span> أداة محلية تعمل على Termux · دون إنترنت</p>
+      <h1>Mac <span>Stalker</span></h1>
+      <p class="lede">اكتشف الأجهزة المتصلة بشبكتك، واقرأ عناوين MAC، واعرف الشركة المصنعة لكل جهاز. الفحص كله يجري داخل جهازك، ولا تُرسل أي بيانات إلى الخارج.</p>
+      <div class="hero-tags"><span>Python 3</span><span>بدون مكتبات خارجية</span><span>واجهة ويب محلية</span><span>قاعدة OUI مدمجة</span></div>
+    </div>
+    <div class="radar-wrap" aria-hidden="true">
+      <div class="radar"><span></span><span></span><span></span><span></span><i></i></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" aria-label="معلومات الشبكة">
+    <div class="stat"><div class="stat-label">شبكتك</div><div class="stat-value" id="net-subnet">—</div><div class="stat-sub" id="net-prefix">—</div></div>
+    <div class="stat"><div class="stat-label">عنوان هذا الجهاز</div><div class="stat-value" id="net-ip">—</div><div class="stat-sub" id="net-mac">—</div></div>
+    <div class="stat"><div class="stat-label">البوابة</div><div class="stat-value" id="net-gw">—</div><div class="stat-sub">جهاز التوجيه</div></div>
+    <div class="stat"><div class="stat-label">الواجهة</div><div class="stat-value" id="net-iface">—</div><div class="stat-sub" id="oui-count">—</div></div>
+  </section>
+
+  <section class="panel" aria-labelledby="scan-title">
+    <div class="panel-head">
+      <h2 id="scan-title">ابدأ الفحص</h2>
+      <p>يرسل البرنامج ping إلى كل عنوان في النطاق، ثم يقرأ جدول ARP للحصول على عناوين MAC والأسماء.</p>
+    </div>
+    <form id="scan-form" class="scan-form">
+      <label class="field">
+        <span>نطاق الشبكة (CIDR)</span>
+        <input id="cidr" name="cidr" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.0/24">
+      </label>
+      <label class="field">
+        <span>مهلة ping</span>
+        <select id="timeout">
+          <option value="0.5">0.5 ثانية</option>
+          <option value="1" selected>1 ثانية</option>
+          <option value="2">2 ثانية</option>
+        </select>
+      </label>
+      <button id="scan-btn" class="btn btn-primary" type="submit">ابدأ الفحص</button>
+    </form>
+    <div id="progress" class="progress" hidden>
+      <div class="progress-top"><span id="progress-label">جارٍ فحص الشبكة…</span><span id="progress-count" class="mono ltr">0 / 0</span></div>
+      <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+    </div>
+    <div id="alert" class="alert" hidden></div>
+  </section>
+
+  <section id="summary" class="block" hidden>
+    <div class="section-head">
+      <h2>ملخص النتيجة</h2>
+      <p id="result-meta"></p>
+    </div>
+    <div class="summary-grid">
+      <div class="tile"><div class="tile-label">أجهزة مكتشفة</div><div class="tile-value" id="stat-total">0</div></div>
+      <div class="tile"><div class="tile-label">شركات مصنعة</div><div class="tile-value" id="stat-vendors">0</div></div>
+      <div class="tile"><div class="tile-label">بدون عنوان MAC</div><div class="tile-value" id="stat-nomac">0</div></div>
+      <div class="panel vendor-panel">
+        <div class="vendor-head"><h3>أكثر الشركات ظهورًا</h3><span id="vendor-hint"></span></div>
+        <div id="vendor-bars" class="vendor-bars"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="results-section" class="block" hidden>
+    <div class="section-head">
+      <h2>الأجهزة</h2>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="ابحث بـ IP أو MAC أو الشركة" aria-label="بحث">
+        <a id="export-btn" class="btn btn-ghost" href="/api/export.csv">تصدير CSV</a>
+      </div>
+    </div>
+    <div class="panel table-panel">
+      <div class="table-scroll" id="table-scroll">
+        <table class="devices">
+          <thead><tr><th>#</th><th>IP</th><th>MAC</th><th>الشركة المصنعة</th><th>الحالة</th></tr></thead>
+          <tbody id="devices-body"></tbody>
+        </table>
+      </div>
+      <div id="empty-state" class="empty" hidden>لا توجد أجهزة مطابقة. جرّب تغيير نص البحث أو أعد الفحص.</div>
+    </div>
+  </section>
+
+  <section class="help" aria-label="كيف تعمل الأداة">
+    <div class="help-card">
+      <div class="num">01</div>
+      <h3>كيف يجد الأجهزة؟</h3>
+      <p>يرسل ping إلى كل عنوان في النطاق، ثم يقرأ جدول الجيران (ARP) في النظام ليعرف عنوان MAC وحالة كل جهاز، بما في ذلك الأجهزة التي لم تستجب للفحص.</p>
+    </div>
+    <div class="help-card">
+      <div class="num">02</div>
+      <h3>من أين تأتي أسماء الشركات؟</h3>
+      <p>من قاعدة OUI الرسمية لـ IEEE المخزنة داخل الأداة. لا يلزم اتصال بالإنترنت، ولا يُستعلم عن أي جهاز خارجيًا. العناوين العشوائية تُعلَّم كـ«خاص».</p>
+    </div>
+    <div class="help-card">
+      <div class="num">03</div>
+      <h3>لماذا تظهر أجهزة دون MAC؟</h3>
+      <p>أندرويد يمنع التطبيقات أحيانًا من قراءة جدول ARP. حينها يعرض البرنامج الأجهزة التي استجابت للفحص فقط. جرّب أيضًا تعطيل «عزل العملاء» في إعدادات الراوتر.</p>
+    </div>
+  </section>
+
+  <div class="note">
+    استخدم الأداة فقط على شبكة تملكها أو لديك إذن بفحصها. بعض الشبكات العامة تعزل الأجهزة عن بعضها، ولن تظهر الأجهزة الأخرى حتى مع وجود اتصال سليم.
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Mac Stalker · أداة محلية لفحص الشبكة وعناوين MAC</span>
+    <span><a href="https://github.com/RABEH007/mac-stalker" target="_blank" rel="noopener">المصدر على GitHub</a> · <span id="version-label">v1.0.0</span></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var el = {
+    subnet: document.getElementById("net-subnet"),
+    prefix: document.getElementById("net-prefix"),
+    ip: document.getElementById("net-ip"),
+    mac: document.getElementById("net-mac"),
+    gw: document.getElementById("net-gw"),
+    iface: document.getElementById("net-iface"),
+    oui: document.getElementById("oui-count"),
+    cidr: document.getElementById("cidr"),
+    timeout: document.getElementById("timeout"),
+    form: document.getElementById("scan-form"),
+    btn: document.getElementById("scan-btn"),
+    progress: document.getElementById("progress"),
+    progressBar: document.getElementById("progress-bar"),
+    progressCount: document.getElementById("progress-count"),
+    progressLabel: document.getElementById("progress-label"),
+    alert: document.getElementById("alert"),
+    summary: document.getElementById("summary"),
+    statTotal: document.getElementById("stat-total"),
+    statVendors: document.getElementById("stat-vendors"),
+    statNomac: document.getElementById("stat-nomac"),
+    vendorBars: document.getElementById("vendor-bars"),
+    vendorHint: document.getElementById("vendor-hint"),
+    resultMeta: document.getElementById("result-meta"),
+    resultsSection: document.getElementById("results-section"),
+    tableScroll: document.getElementById("table-scroll"),
+    body: document.getElementById("devices-body"),
+    empty: document.getElementById("empty-state"),
+    search: document.getElementById("search"),
+    exportBtn: document.getElementById("export-btn"),
+    versionLabel: document.getElementById("version-label")
+  };
+
+  var state = { status: null, result: null, timer: null, filter: "" };
+
+  var STATE_LABELS = {
+    SELF: { label: "هذا الجهاز", cls: "self" },
+    PING: { label: "استجاب للفحص", cls: "alive" },
+    REACHABLE: { label: "متصل", cls: "ok" },
+    PERMANENT: { label: "متصل", cls: "ok" },
+    STALE: { label: "قديم", cls: "stale" },
+    DELAY: { label: "قيد التحقق", cls: "warn" },
+    PROBE: { label: "قيد التحقق", cls: "warn" },
+    ARP: { label: "في جدول ARP", cls: "ok" },
+    NOARP: { label: "—", cls: "dim" },
+    UNKNOWN: { label: "غير معروف", cls: "dim" }
+  };
+
+  function api(path, options) {
+    return fetch(path, options || {}).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) {
+          throw new Error(data.error || ("HTTP " + res.status));
+        }
+        return data;
+      });
+    });
+  }
+
+  function formatMac(mac) {
+    if (!mac) return "";
+    var clean = String(mac).replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+    if (clean.length !== 12) return String(mac);
+    return clean.match(/.{2}/g).join(":");
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showAlert(message, kind) {
+    el.alert.textContent = message;
+    el.alert.className = "alert" + (kind === "warn" ? " warn" : "");
+    el.alert.hidden = false;
+  }
+
+  function hideAlert() {
+    el.alert.hidden = true;
+    el.alert.textContent = "";
+  }
+
+  function setBusy(busy) {
+    el.btn.disabled = busy;
+    el.btn.textContent = busy ? "جارٍ الفحص…" : "ابدأ الفحص";
+    el.cidr.disabled = busy;
+    el.timeout.disabled = busy;
+  }
+
+  function showProgress(show, done, total) {
+    el.progress.hidden = !show;
+    if (!show) return;
+    done = done || 0;
+    total = total || 0;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    el.progressBar.style.width = pct + "%";
+    el.progressCount.textContent = done + " / " + total;
+    el.progressLabel.textContent = (total && done >= total)
+      ? "اكتمل المسح، جارٍ تجميع النتائج…"
+      : "جارٍ فحص الشبكة…";
+  }
+
+  function hostCount(prefix) {
+    if (prefix >= 31) return 2;
+    return Math.pow(2, 32 - prefix) - 2;
+  }
+
+  function renderStatus(data) {
+    var net = data.network;
+    if (data.version) el.versionLabel.textContent = "v" + data.version;
+    el.oui.textContent = "قاعدة OUI: " + data.oui_count.toLocaleString("en-US") + " شركة";
+    if (!net) {
+      if (data.network_error) showAlert(data.network_error, "warn");
+      return;
+    }
+    el.subnet.textContent = net.subnet;
+    el.prefix.innerHTML = '<span class="ltr">/' + Number(net.prefix) + '</span> · ' + hostCount(net.prefix) + ' عنوانًا';
+    el.ip.textContent = net.ip;
+    el.mac.textContent = net.self_mac ? "MAC: " + formatMac(net.self_mac) : "MAC: —";
+    el.gw.textContent = net.gateway || "—";
+    el.iface.textContent = net.iface || "—";
+    if (!el.cidr.value) el.cidr.value = net.subnet;
+  }
+
+  function loadStatus() {
+    return api("/api/status").then(function (data) {
+      state.status = data;
+      renderStatus(data);
+      if (data.running) {
+        setBusy(true);
+        showProgress(true, data.progress.done, data.progress.total);
+        poll();
+      }
+    }).catch(function (err) {
+      showAlert(err.message || "تعذّر الاتصال بالخادم المحلي.", "warn");
+    });
+  }
+
+  function startScan(event) {
+    if (event) event.preventDefault();
+    hideAlert();
+    setBusy(true);
+    showProgress(true, 0, 0);
+    api("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cidr: el.cidr.value.trim() || null,
+        timeout: parseFloat(el.timeout.value)
+      })
+    }).then(function () {
+      poll();
+    }).catch(function (err) {
+      setBusy(false);
+      showProgress(false);
+      showAlert(err.message || "تعذّر بدء الفحص.");
+    });
+  }
+
+  function poll() {
+    clearTimeout(state.timer);
+    state.timer = setTimeout(tick, 550);
+  }
+
+  function tick() {
+    api("/api/scan").then(function (data) {
+      if (data.running) {
+        showProgress(true, data.progress.done, data.progress.total);
+        poll();
+        return;
+      }
+      setBusy(false);
+      showProgress(false);
+      if (data.error) {
+        showAlert(data.error);
+        return;
+      }
+      if (data.result) applyResult(data.result);
+    }).catch(function (err) {
+      setBusy(false);
+      showProgress(false);
+      showAlert(err.message || "انقطع الاتصال بالخادم المحلي.");
+    });
+  }
+
+  function applyResult(result) {
+    state.result = result;
+    hideAlert();
+
+    var devices = result.results || [];
+    var vendors = {};
+    var unknown = 0;
+    var noMac = 0;
+
+    devices.forEach(function (device) {
+      if (!device.mac) noMac += 1;
+      var vendor = device.vendor;
+      if (vendor && vendor.indexOf("خاص") !== 0) {
+        vendors[vendor] = (vendors[vendor] || 0) + 1;
+      } else if (!vendor) {
+        unknown += 1;
+      }
+    });
+
+    var vendorList = Object.keys(vendors).map(function (name) {
+      return { name: name, count: vendors[name] };
+    }).sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name); });
+
+    el.statTotal.textContent = devices.length;
+    el.statVendors.textContent = vendorList.length;
+    el.statNomac.textContent = noMac;
+
+    renderVendorBars(vendorList);
+    if (!vendorList.length) {
+      el.vendorHint.textContent = "لا توجد أسماء شركات";
+    } else if (vendorList.length === 1) {
+      el.vendorHint.textContent = "شركة واحدة";
+    } else {
+      el.vendorHint.textContent = "أعلى " + Math.min(6, vendorList.length) + " شركات";
+    }
+
+    var time = result.started_at ? new Date(result.started_at * 1000).toLocaleTimeString("en-GB") : "";
+    el.resultMeta.textContent = "آخر فحص " + time + " · " + result.duration + " ثانية · " + result.hosts_total + " عنوانًا";
+
+    el.summary.hidden = false;
+    el.resultsSection.hidden = false;
+    renderTable();
+
+    if (result.warnings && result.warnings.length) {
+      showAlert(result.warnings.join(" "), "warn");
+    }
+  }
+
+  function renderVendorBars(vendorList) {
+    if (!vendorList.length) {
+      el.vendorBars.innerHTML = '<div class="dim" style="font-size:12.5px">لم يتم التعرف على أي شركة مصنعة في هذه النتيجة.</div>';
+      return;
+    }
+    var top = vendorList.slice(0, 6);
+    var max = top[0].count || 1;
+    el.vendorBars.innerHTML = top.map(function (item) {
+      var pct = Math.max(4, Math.round((item.count / max) * 100));
+      return '<div class="vendor-row">' +
+        '<span class="vendor-name" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</span>' +
+        '<span class="vendor-track"><span class="vendor-fill" style="width:' + pct + '%"></span></span>' +
+        '<span class="vendor-count">' + item.count + '</span>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderTable() {
+    if (!state.result) return;
+    var query = state.filter.trim().toLowerCase();
+    var rows = (state.result.results || []).filter(function (device) {
+      if (!query) return true;
+      return device.ip.indexOf(query) !== -1 ||
+        (device.mac || "").toLowerCase().indexOf(query) !== -1 ||
+        (device.vendor || "").toLowerCase().indexOf(query) !== -1;
+    });
+
+    rows.sort(function (a, b) {
+      return a.ip.localeCompare(b.ip, "en", { numeric: true });
+    });
+
+    el.body.innerHTML = rows.map(function (device, index) {
+      var prettyMac = formatMac(device.mac);
+      var mac = device.mac
+        ? '<span class="mono ltr">' + escapeHtml(prettyMac) + '</span>' +
+          '<button type="button" class="copy-btn" data-mac="' + escapeHtml(prettyMac) + '">نسخ</button>'
+        : '<span class="dim">—</span>';
+
+      var vendor;
+      if (!device.vendor) {
+        vendor = '<span class="dim">غير معروف</span>';
+      } else if (device.vendor.indexOf("خاص") === 0) {
+        vendor = '<span class="tag tag-random">' + escapeHtml(device.vendor) + '</span>';
+      } else {
+        vendor = '<span class="vendor-text" dir="ltr">' + escapeHtml(device.vendor) + '</span>';
+      }
+
+      var info = STATE_LABELS[device.state] || { label: device.state || "—", cls: "dim" };
+      return '<tr>' +
+        '<td class="num">' + (index + 1) + '</td>' +
+        '<td data-label="IP"><span class="mono ltr ip">' + escapeHtml(device.ip) + '</span></td>' +
+        '<td class="mac-cell" data-label="MAC">' + mac + '</td>' +
+        '<td data-label="الشركة">' + vendor + '</td>' +
+        '<td data-label="الحالة"><span class="pill ' + info.cls + '">' + escapeHtml(info.label) + '</span></td>' +
+        '</tr>';
+    }).join("");
+
+    var isEmpty = rows.length === 0;
+    el.empty.hidden = !isEmpty;
+    el.tableScroll.hidden = isEmpty;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      try {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        document.body.removeChild(area);
+        resolve();
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  el.form.addEventListener("submit", startScan);
+
+  el.search.addEventListener("input", function () {
+    state.filter = el.search.value;
+    renderTable();
+  });
+
+  el.body.addEventListener("click", function (event) {
+    var button = event.target.closest(".copy-btn");
+    if (!button) return;
+    var mac = button.getAttribute("data-mac");
+    copyText(mac).then(function () {
+      button.textContent = "تم ✓";
+      button.classList.add("done");
+      setTimeout(function () {
+        button.textContent = "نسخ";
+        button.classList.remove("done");
+      }, 1300);
+    }).catch(function () {
+      button.textContent = "فشل";
+      setTimeout(function () { button.textContent = "نسخ"; }, 1300);
+    });
+  });
+
+  loadStatus();
+})();
+</script>
+</body>
+</html>
