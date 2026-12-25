@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import re
+import shutil
 import socket
 import subprocess
 import time
@@ -27,6 +29,15 @@ from typing import Callable, Iterable
 MAX_HOSTS = 1024
 DEFAULT_WORKERS = 64
 DEFAULT_TIMEOUT = 1.0
+
+# Termux usually exposes Android's toybox binaries in /system/bin; fall back
+# to them when the Termux package is not installed.
+def _resolve(name: str, fallback: str) -> str:
+    return shutil.which(name) or (fallback if os.path.exists(fallback) else name)
+
+
+IP_BIN = _resolve("ip", "/system/bin/ip")
+PING_BIN = _resolve("ping", "/system/bin/ping")
 
 _IP_ADDR_RE = re.compile(
     r"^\d+:\s+(\S+)\s+inet\s+(\d+\.\d+\.\d+\.\d+)/(\d+)", re.MULTILINE
@@ -105,7 +116,7 @@ def parse_arp(text: str) -> dict[str, dict]:
 
 
 def read_neighbors() -> dict[str, dict]:
-    rc, out, _ = _run(["ip", "neigh", "show"])
+    rc, out, _ = _run([IP_BIN, "neigh", "show"])
     if rc == 0 and out:
         neighbors = parse_neigh(out)
         if neighbors:
@@ -144,13 +155,13 @@ def detect_network() -> dict:
     prefix: int | None = None
     gateway = self_mac = None
 
-    rc, out, _ = _run(["ip", "-4", "-o", "addr", "show", "scope", "global"])
+    rc, out, _ = _run([IP_BIN, "-4", "-o", "addr", "show", "scope", "global"])
     addresses: list[tuple[str, str, int]] = []
     if rc == 0:
         for match in _IP_ADDR_RE.finditer(out):
             addresses.append((match.group(1), match.group(2), int(match.group(3))))
 
-    rc_route, route_out, _ = _run(["ip", "-4", "route", "show", "default"])
+    rc_route, route_out, _ = _run([IP_BIN, "-4", "route", "show", "default"])
     if rc_route == 0:
         match = _ROUTE_RE.search(route_out or "")
         if match:
@@ -182,7 +193,7 @@ def detect_network() -> dict:
         prefix = 24
 
     if self_mac is None and iface:
-        rc_link, link_out, _ = _run(["ip", "link", "show", "dev", iface])
+        rc_link, link_out, _ = _run([IP_BIN, "link", "show", "dev", iface])
         if rc_link == 0:
             match = _LINK_MAC_RE.search(link_out or "")
             if match:
@@ -213,14 +224,14 @@ def network_hosts(network: ipaddress.IPv4Network) -> list[str]:
 
 def ping_host(ip: str, timeout: float = DEFAULT_TIMEOUT) -> bool:
     wait = max(1, int(round(timeout)))
-    rc, _, _ = _run(["ping", "-c", "1", "-W", str(wait), ip], timeout=wait + 2)
+    rc, _, _ = _run([PING_BIN, "-c", "1", "-W", str(wait), ip], timeout=wait + 2)
     if rc == 2:  # Some ping builds do not support -W.
-        rc, _, _ = _run(["ping", "-c", "1", ip], timeout=wait + 2)
+        rc, _, _ = _run([PING_BIN, "-c", "1", ip], timeout=wait + 2)
     return rc == 0
 
 
 def _ping_available() -> bool:
-    rc, _, _ = _run(["ping", "-c", "1", "-W", "1", "127.0.0.1"], timeout=3)
+    rc, _, _ = _run([PING_BIN, "-c", "1", "-W", "1", "127.0.0.1"], timeout=3)
     return rc in (0, 1, 2)
 
 
